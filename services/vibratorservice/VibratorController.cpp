@@ -77,7 +77,7 @@ std::shared_ptr<IVibrator> VibratorProvider::waitForVibrator() {
     }
 
     auto vibrator = IVibrator::fromBinder(
-            ndk::SpAIBinder(AServiceManager_waitForService(mServiceName.c_str())));
+            vibrator::waitForVibratorService(mServiceName));
     if (vibrator) {
         ALOGV("Successfully connected to Vibrator HAL service.");
     } else {
