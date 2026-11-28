@@ -22,6 +22,7 @@
 
 #define ATRACE_TAG ATRACE_TAG_GRAPHICS
 
+#include <android-base/properties.h>
 #include <common/trace.h>
 #include <compositionengine/CompositionEngine.h>
 #include <compositionengine/DisplayColorProfile.h>
@@ -387,6 +388,15 @@ HdrCapabilities DisplayDevice::getHdrCapabilities() const {
     std::vector<ui::Hdr> hdrTypes = capabilities.getSupportedHdrTypes();
     if (!mOverrideHdrTypes.empty()) {
         hdrTypes = mOverrideHdrTypes;
+    } else if (isPrimary() &&
+               std::find(hdrTypes.begin(), hdrTypes.end(), ui::Hdr::HDR10) != hdrTypes.end() &&
+               std::find(hdrTypes.begin(), hdrTypes.end(), ui::Hdr::DOLBY_VISION) ==
+                       hdrTypes.end() &&
+               base::GetBoolProperty("ro.vendor.display.dolbyvision.support", false)) {
+        // Suicora: the stock HWC never lists Dolby Vision; MIUI added it in its own
+        // SurfaceFlinger. The vendor property says the panel and decoder pipeline support it.
+        // This changes only what is reported to apps, like DisplayManager.overrideHdrTypes().
+        hdrTypes.push_back(ui::Hdr::DOLBY_VISION);
     }
     return HdrCapabilities(hdrTypes, capabilities.getDesiredMaxLuminance(),
                            capabilities.getDesiredMaxAverageLuminance(),
